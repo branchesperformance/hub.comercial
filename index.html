@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="page-title">Sistema de Vendas</title>
+
+<!--
+╔══════════════════════════════════════════════════════════════╗
+║              ⚙️  CONFIGURAÇÃO WHITE-LABEL                    ║
+║  Edite apenas este bloco para personalizar o sistema         ║
+╚══════════════════════════════════════════════════════════════╝
+-->
+<script>
+const BRAND = {
+  // Nome exibido na aba do navegador
+  pageTitle: "Sistema de Vendas",
+
+  // Nome exibido na sidebar e na tela de login
+  appName: "Sistema",
+
+  // Subtítulo na tela de login
+  loginSubtitle: "Gestão Comercial",
+
+  // Cor principal (botões, links, destaques) — formato HEX
+  colorPrimary: "#2563eb",
+
+  // Cor de fundo da sidebar — formato HEX
+  colorSidebar: "#0f172a",
+
+  // Cor secundária da sidebar (hover) — formato HEX
+  colorSidebarHover: "#1e293b",
+
+  // Cor do gradiente de fundo da tela de login
+  loginBg: "linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #0f3460 100%)",
+
+  // Nome padrão da empresa (editável depois dentro do sistema em Configurações)
+  defaultCompanyName: "Minha Empresa",
+};
+</script>
+<!--
+╔══════════════════════════════════════════════════════════════╗
+║              FIM DA CONFIGURAÇÃO WHITE-LABEL                 ║
+╚══════════════════════════════════════════════════════════════╝
+-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--sb:#0f172a;--sb2:#1e293b;--ac:#2563eb;--acl:#dbeafe;--ok:#16a34a;--warn:#d97706;--err:#dc2626;--bg:#f1f5f9;--surf:#fff;--brd:#e2e8f0;--txt:#0f172a;--mut:#64748b;--r:10px;--sh:0 1px 4px rgba(0,0,0,.07)}
+/* Cores white-label aplicadas via JS no boot */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+/* ── LOGIN ── */
+#ls{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 60%,#0f3460 100%)}
+.lc{background:#fff;border-radius:18px;padding:2.5rem;width:100%;max-width:390px;box-shadow:0 24px 64px rgba(0,0,0,.35)}
+.logo{font-size:30px;font-weight:900;color:var(--ac);text-align:center;margin-bottom:4px;letter-spacing:-1.5px}
+.logo em{color:var(--txt);font-style:normal}
+.lsub{text-align:center;color:var(--mut);font-size:13px;margin-bottom:2rem}
+.lhint{background:#f8fafc;border-radius:8px;padding:10px;font-size:12px;color:var(--mut);margin-top:1rem;text-align:center;line-height:1.8}
+/* ── LAYOUT ── */
+#app{display:flex;min-height:100vh}
+#sb{width:240px;background:var(--sb);min-height:100vh;display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100}
+.sb-logo{padding:1.4rem 1.25rem;font-size:22px;font-weight:900;color:#fff;letter-spacing:-1px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sb-logo em{color:var(--ac);font-style:normal}
+.sb-nav{flex:1;padding:.5rem 0;overflow-y:auto}
+.sb-sec{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.25);padding:.75rem 1.25rem .25rem}
+.ni{display:flex;align-items:center;gap:10px;padding:.56rem 1.25rem;color:#94a3b8;cursor:pointer;border-radius:8px;margin:2px 8px;font-size:13.5px;transition:all .15s;user-select:none}
+.ni:hover{background:var(--sb2);color:#fff}
+.ni.active{background:var(--ac);color:#fff}
+.ni .ico{font-size:15px;width:18px;text-align:center}
+.sb-foot{padding:1rem 1.25rem;border-top:1px solid rgba(255,255,255,.08)}
+.u-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.u-av{width:36px;height:36px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;overflow:hidden;flex-shrink:0;font-size:14px}
+.u-av img{width:100%;height:100%;object-fit:cover}
+.u-nm{font-size:13px;font-weight:600;color:#fff}
+.u-rl{font-size:11px;color:#94a3b8}
+.btn-out{width:100%;padding:8px;background:rgba(255,255,255,.07);border:none;border-radius:6px;color:#94a3b8;cursor:pointer;font-size:12.5px;transition:all .15s}
+.btn-out:hover{background:rgba(220,38,38,.2);color:#fca5a5}
+/* ── MAIN ── */
+#main{margin-left:240px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:#fff;border-bottom:1px solid var(--brd);padding:.85rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;gap:1rem}
+.pg-title{font-size:18px;font-weight:700;white-space:nowrap}
+.tb-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#content{padding:1.25rem}
+/* ── CARDS ── */
+.card{background:var(--surf);border-radius:var(--r);border:1px solid var(--brd);box-shadow:var(--sh)}
+.ch{padding:.9rem 1.2rem;border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;gap:.5rem}
+.cb{padding:1.2rem}
+/* ── STATS ── */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.85rem;margin-bottom:1.25rem}
+.sc{background:var(--surf);border-radius:var(--r);border:1px solid var(--brd);padding:1.1rem;box-shadow:var(--sh)}
+.sl{font-size:11px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.sv{font-size:24px;font-weight:800;line-height:1}
+.ss{font-size:12px;color:var(--mut);margin-top:5px}
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.mb1{margin-bottom:.5rem}.mb2{margin-bottom:1rem}.mb3{margin-bottom:1.5rem}
+.mt1{margin-top:.5rem}.mt2{margin-top:1rem}
+/* ── BUTTONS ── */
+.btn{padding:7px 15px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:all .15s;white-space:nowrap}
+.btn-p{background:var(--ac);color:#fff}.btn-p:hover{background:#1d4ed8}
+.btn-s{background:var(--ok);color:#fff}.btn-s:hover{background:#15803d}
+.btn-d{background:var(--err);color:#fff}.btn-d:hover{background:#b91c1c}
+.btn-w{background:var(--warn);color:#fff}
+.btn-o{background:transparent;color:var(--txt);border:1px solid var(--brd)}.btn-o:hover{background:var(--bg)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-xs{padding:3px 8px;font-size:11px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* ── FORMS ── */
+.fg{margin-bottom:.85rem}
+.fl{display:block;font-size:12.5px;font-weight:500;margin-bottom:4px}
+.fc{width:100%;padding:8px 11px;border:1px solid var(--brd);border-radius:7px;font-size:13.5px;background:#fff;color:var(--txt);transition:border-color .15s;outline:none;font-family:inherit}
+.fc:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+select.fc{cursor:pointer}
+textarea.fc{resize:vertical;min-height:70px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85rem}
+/* ── TABLE ── */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:#f8fafc;padding:9px 11px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);border-bottom:1px solid var(--brd);white-space:nowrap}
+tbody td{padding:10px 11px;border-bottom:1px solid var(--brd);vertical-align:middle}
+tbody tr:hover{background:#f8fafc}
+tbody tr:last-child td{border-bottom:none}
+.tr{text-align:right}.tc{text-align:center}
+.fw7{font-weight:700}.cok{color:var(--ok)}.cerr{color:var(--err)}.cmut{color:var(--mut)}
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.bok{background:#dcfce7;color:#15803d}
+.bwarn{background:#fef9c3;color:#92400e}
+.berr{background:#fee2e2;color:#b91c1c}
+.binfo{background:#dbeafe;color:#1d4ed8}
+.bgray{background:#f1f5f9;color:#475569}
+.bpurp{background:#ede9fe;color:#6d28d9}
+/* ── MODAL ── */
+.mov{position:fixed;inset:0;background:rgba(0,0,0,.52);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,.3)}
+.modal-lg{max-width:720px}
+.mh{padding:1.1rem 1.4rem;border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;position:sticky;top:0;background:#fff;border-radius:14px 14px 0 0;z-index:1}
+.mb{padding:1.4rem}
+.mf{padding:.9rem 1.4rem;border-top:1px solid var(--brd);display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;background:#fff;border-radius:0 0 14px 14px}
+.bx{background:none;border:none;font-size:22px;cursor:pointer;color:var(--mut);line-height:1}
+.bx:hover{color:var(--txt)}
+/* ── PROGRESS ── */
+.pbar{height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.pf{height:100%;border-radius:999px;transition:width .5s}
+.pf.green{background:var(--ok)}.pf.blue{background:var(--ac)}.pf.amber{background:var(--warn)}.pf.red{background:var(--err)}
+/* ── RANKING ── */
+.rg{display:grid;gap:.85rem}
+.rcard{background:#fff;border:1px solid var(--brd);border-radius:var(--r);padding:1rem 1.2rem;display:flex;align-items:center;gap:1rem;box-shadow:var(--sh)}
+.rpos{font-size:20px;font-weight:900;width:30px;text-align:center;flex-shrink:0;color:var(--mut)}
+.rpos.gold{color:#d97706}.rpos.silver{color:#94a3b8}.rpos.bronze{color:#c2410c}
+.rav{width:50px;height:50px;border-radius:50%;background:var(--ac);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#fff;overflow:hidden;flex-shrink:0}
+.rav img{width:100%;height:100%;object-fit:cover}
+.ri{flex:1;min-width:0}
+.rn{font-weight:700;font-size:14.5px}
+.rr{font-size:12px;color:var(--mut);margin-bottom:5px}
+.rv{font-size:15px;font-weight:800;color:var(--ac)}
+/* ── TOGGLE ── */
+.tog{position:relative;display:inline-flex;width:40px;height:22px;cursor:pointer;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.ts{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;transition:.2s}
+.ts:before{content:'';position:absolute;width:16px;height:16px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tog input:checked+.ts{background:var(--ac)}
+.tog input:checked+.ts:before{transform:translateX(18px)}
+/* ── PHOTO ── */
+.pu{width:80px;height:80px;border-radius:50%;background:#f1f5f9;border:2px dashed var(--brd);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;position:relative;transition:all .2s;flex-shrink:0}
+.pu:hover{border-color:var(--ac);background:var(--acl)}
+.pu img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* ── DRE ── */
+.dr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--brd);font-size:13.5px}
+.dr.ttl{font-weight:700;font-size:14.5px;border-top:2px solid var(--txt);border-bottom:2px solid var(--txt);margin-top:4px}
+.dr.sec{font-weight:700;background:#f8fafc;padding:7px 12px;border-radius:6px;margin:10px 0 4px;border:none}
+/* ── CALC PREV ── */
+.cprev{background:linear-gradient(135deg,#0f172a,#1e3a5f);border-radius:10px;padding:1rem 1.2rem;color:#fff;margin-top:1rem}
+.cprev h4{font-size:10px;color:rgba(255,255,255,.45);margin-bottom:10px;letter-spacing:1.5px;text-transform:uppercase}
+.cr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;color:rgba(255,255,255,.8)}
+.cr.net{border-top:1px solid rgba(255,255,255,.2);margin-top:6px;padding-top:10px;font-weight:700;color:#fff;font-size:15px}
+.cpct{color:rgba(255,255,255,.4);font-size:11px}
+/* ── MISC ── */
+.alert{padding:9px 13px;border-radius:8px;font-size:13px;margin-bottom:.85rem;display:flex;align-items:center;gap:8px}
+.al-err{background:#fee2e2;color:#b91c1c}
+.al-ok{background:#dcfce7;color:#15803d}
+.al-info{background:#dbeafe;color:#1d4ed8}
+.tabs{display:flex;border-bottom:2px solid var(--brd);margin-bottom:1.1rem;gap:0}
+.tab{padding:9px 16px;font-size:13px;font-weight:500;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+.tab.active{color:var(--ac);border-bottom-color:var(--ac)}
+.tab:hover{color:var(--txt)}
+.empty{text-align:center;padding:3rem 1rem;color:var(--mut)}
+.empty .ei{font-size:48px;margin-bottom:1rem}
+.empty h3{font-size:15px;color:var(--txt);margin-bottom:5px}
+.sep{border:none;border-top:1px solid var(--brd);margin:1rem 0}
+.flex{display:flex}.aic{align-items:center}.jb{justify-content:space-between}.g8{gap:8px}.g12{gap:12px}
+.w100{width:100%}
+.cw{position:relative;height:240px}
+.apico{background:#0f172a;color:#e2e8f0;font-family:monospace;font-size:12px;border-radius:8px;padding:1rem;line-height:1.6;overflow-x:auto}
+.toast{position:fixed;top:1rem;right:1rem;z-index:9999;min-width:260px;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;align-items:center;gap:8px;animation:tIn .2s}
+@keyframes tIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
+</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="ls">
+  <div class="lc">
+    <div class="logo" id="brand-logo"></div>
+    <p class="lsub" id="brand-subtitle"></p>
+    <div id="l-err" class="alert al-err" style="display:none"></div>
+    <div class="fg"><label class="fl">E-mail</label>
+      <input type="email" id="l-em" class="fc" value="admin@sistema.com"></div>
+    <div class="fg"><label class="fl">Senha</label>
+      <input type="password" id="l-pw" class="fc" value="admin123"
+        onkeydown="if(event.key==='Enter')Auth.login()"></div>
+    <button class="btn btn-p w100" style="padding:11px;font-size:15px" onclick="Auth.login()">Entrar →</button>
+    <div class="lhint">
+      <strong>Admin:</strong> admin@sistema.com / admin123<br>
+      <strong>Vendedor:</strong> carlos@sistema.com / 123456<br>
+      <strong>Gestor:</strong> maria@sistema.com / 123456
+    </div>
+  </div>
+</div>
+
+<!-- ═══ APP ═══ -->
+<div id="app" style="display:none">
+  <aside id="sb">
+    <div class="sb-logo" id="brand-sb-logo"></div>
+    <nav class="sb-nav" id="sbnav"></nav>
+    <div class="sb-foot">
+      <div class="u-row">
+        <div class="u-av" id="sbava"></div>
+        <div><div class="u-nm" id="sbnm"></div><div class="u-rl" id="sbrl"></div></div>
+      </div>
+      <button class="btn-out" onclick="Auth.logout()">↩ Sair</button>
+    </div>
+  </aside>
+  <div id="main">
+    <div class="topbar">
+      <div class="pg-title" id="pgtitle">Dashboard</div>
+      <div class="tb-actions" id="pgact"></div>
+    </div>
+    <div id="content"></div>
+  </div>
+</div>
+<div id="mc"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATABASE — Servidor (dados compartilhados entre usuários)
+// ═══════════════════════════════════════════════════════
+const API_URL = window.location.origin + '/api';
+const _cache = {};
+
+const DB={
+  async _get(k){
+    if(_cache[k]!==undefined)return _cache[k];
+    try{
+      const r=await fetch(`${API_URL}/${k}`);
+      if(!r.ok)return null;
+      const d=await r.json();
+      _cache[k]=d.value;
+      return d.value;
+    }catch{return null;}
+  },
+  async _set(k,v){
+    _cache[k]=v;
+    try{await fetch(`${API_URL}/${k}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:v})});}catch(e){console.error('Erro ao salvar:',e);}
+  },
+  // Sync wrappers que usam cache (leitura instantânea após 1º load)
+  g(k){return _cache[k]??null},
+  s(k,v){_cache[k]=v;this._set(k,v);},
+  users(){return this.g('users')||this._iu()},
+  su(u){this.s('users',u)},
+  sales(){return this.g('sales')||[]},
+  ss(s){this.s('sales',s)},
+  clients(){return this.g('clients')||[]},
+  sc(c){this.s('clients',c)},
+  goals(){return this.g('goals')||{global:{monthly:0,yearly:0},individual:[]}},
+  sg(g){this.s('goals',g)},
+  cfg(){return this.g('cfg')||this._dc()},
+  scfg(c){this.s('cfg',c)},
+  nid(arr){return arr.length===0?1:Math.max(...arr.map(x=>x.id))+1},
+
+  _iu(){
+    const u=[
+      {id:1,name:'Administrador',email:'admin@sistema.com',password:'admin123',role:'admin',roleLabel:'Administrador',active:true,photo:null,commRole:null,
+       perm:{dashboard:true,sales:true,clients:true,commissions:true,goals:true,dre:true,reports:true,users:true,settings:true}},
+      {id:2,name:'Carlos Mendes',email:'carlos@sistema.com',password:'123456',role:'seller',roleLabel:'BDR',active:true,photo:null,commRole:'bdr',
+       perm:{dashboard:true,sales:true,clients:true,commissions:true,goals:true,dre:false,reports:true,users:false,settings:false}},
+      {id:3,name:'Ana Beatriz',email:'ana@sistema.com',password:'123456',role:'seller',roleLabel:'SDR',active:true,photo:null,commRole:'sdr',
+       perm:{dashboard:true,sales:true,clients:true,commissions:true,goals:true,dre:false,reports:true,users:false,settings:false}},
+      {id:4,name:'Pedro Alves',email:'pedro@sistema.com',password:'123456',role:'seller',roleLabel:'Closer',active:true,photo:null,commRole:'closer',
+       perm:{dashboard:true,sales:true,clients:true,commissions:true,goals:true,dre:false,reports:true,users:false,settings:false}},
+      {id:5,name:'Maria Costa',email:'maria@sistema.com',password:'123456',role:'manager',roleLabel:'Gestor',active:true,photo:null,commRole:'gestor',
+       perm:{dashboard:true,sales:true,clients:true,commissions:true,goals:true,dre:true,reports:true,users:false,settings:false}}
+    ];
+    this.s('users',u);return u;
+  },
+  _dc(){
+    return{
+      companyName:BRAND.defaultCompanyName||'Minha Empresa',
+      apiUrl:'',apiKey:'',webhookSecret:'',
+      commRoles:{
+        bdr:   {label:'BDR',         pct:2},
+        sdr:   {label:'SDR',         pct:15},
+        closer:{label:'Closer/Head', pct:2},
+        gestor:{label:'Gestor',      pct:10}
+      }
+    };
+  },
+  seed(){
+    if(this.g('seeded'))return;
+    const now=new Date();const m=now.getMonth();const y=now.getFullYear();
+    const dt=(mo,d)=>`${y}-${String(m+1-mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const mk=(val)=>({
+      bdr:   {uid:2,pct:2,  v:val*.02},
+      sdr:   {uid:3,pct:15, v:val*.15},
+      closer:{uid:4,pct:2,  v:val*.02},
+      gestor:{uid:5,pct:10, v:val*.10}
+    });
+    const ms=(id,cid,date,val,st='paid')=>({id,cid,date,val,st,method:'manual',notes:'',comms:mk(val),totComm:val*.29});
+    this.s('clients',[
+      {id:1,name:'João Ricardo',doc:'123.456.789-00',company:'Tech Solutions Ltda',email:'joao@techsol.com',phone:'(11)98765-4321',city:'São Paulo - SP',notes:'',at:dt(0,5)},
+      {id:2,name:'Fernanda Lima',doc:'987.654.321-00',company:'Lima & Filhos',email:'fernanda@lima.com',phone:'(21)99876-5432',city:'Rio de Janeiro - RJ',notes:'',at:dt(0,8)},
+      {id:3,name:'ABC Comércio',doc:'12.345.678/0001-99',company:'ABC Comércio Ltda',email:'abc@abc.com',phone:'(31)3456-7890',city:'Belo Horizonte - MG',notes:'',at:dt(0,10)},
+      {id:4,name:'Carlos Eduardo',doc:'111.222.333-44',company:'',email:'carlos@gmail.com',phone:'(41)97654-3210',city:'Curitiba - PR',notes:'',at:dt(1,5)},
+      {id:5,name:'Digital Works',doc:'98.765.432/0001-11',company:'Digital Works ME',email:'dw@dw.com',phone:'(11)3344-5566',city:'São Paulo - SP',notes:'',at:dt(1,12)},
+    ]);
+    this.s('goals',{global:{monthly:80000,yearly:960000},individual:[
+      {uid:2,monthly:20000,yearly:240000},{uid:3,monthly:25000,yearly:300000},
+      {uid:4,monthly:30000,yearly:360000},{uid:5,monthly:5000,yearly:60000}
+    ]});
+    this.s('sales',[
+      ms(1,1,dt(0,3),3500),ms(2,2,dt(0,5),7800),ms(3,3,dt(0,8),12000),
+      ms(4,4,dt(0,12),4200),ms(5,5,dt(0,15),9500),ms(6,1,dt(0,18),6000,'pending'),
+      ms(7,2,dt(1,5),5000),ms(8,3,dt(1,12),8400),ms(9,4,dt(2,8),11200),ms(10,5,dt(2,20),3800),
+    ]);
+    this.s('seeded',true);
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════
+const Auth={
+  cur:null,
+  login(){
+    const em=document.getElementById('l-em').value.trim();
+    const pw=document.getElementById('l-pw').value;
+    const u=DB.users().find(x=>x.email===em&&x.password===pw&&x.active);
+    const el=document.getElementById('l-err');
+    if(!u){el.textContent='⚠ E-mail ou senha incorretos.';el.style.display='flex';return;}
+    el.style.display='none';
+    this.cur=u;sessionStorage.setItem('sys_sess',JSON.stringify(u));
+    DB.seed();this._show();
+  },
+  logout(){
+    this.cur=null;sessionStorage.removeItem('sys_sess');
+    document.getElementById('app').style.display='none';
+    document.getElementById('ls').style.display='flex';
+  },
+  check(){const s=sessionStorage.getItem('sys_sess');if(s){this.cur=JSON.parse(s);DB.seed();this._show();}},
+  can(p){return this.cur?.perm?.[p]===true},
+  _show(){
+    document.getElementById('ls').style.display='none';
+    document.getElementById('app').style.display='flex';
+    UI.buildSB();Router.go('dashboard');
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════════════════════
+const UI={
+  nav:[
+    {k:'dashboard',   l:'Dashboard',       i:'📊',s:'PRINCIPAL'},
+    {k:'sales',       l:'Vendas',           i:'💰',s:null},
+    {k:'clients',     l:'Clientes',         i:'👥',s:null},
+    {k:'commissions', l:'Comissões',        i:'💸',s:null},
+    {k:'goals',       l:'Metas & Ranking',  i:'🏆',s:'GESTÃO'},
+    {k:'dre',         l:'DRE',             i:'📈',s:null},
+    {k:'reports',     l:'Relatórios',       i:'📄',s:null},
+    {k:'users',       l:'Usuários',         i:'👤',s:'CONFIG'},
+    {k:'settings',    l:'Configurações',    i:'⚙️', s:null},
+  ],
+  buildSB(){
+    const u=Auth.cur;
+    const av=document.getElementById('sbava');
+    if(u.photo)av.innerHTML=`<img src="${u.photo}">`;else av.textContent=u.name[0];
+    document.getElementById('sbnm').textContent=u.name;
+    document.getElementById('sbrl').textContent=u.roleLabel;
+    let h='',ls=null;
+    this.nav.forEach(n=>{
+      if(!Auth.can(n.k))return;
+      if(n.s&&n.s!==ls){h+=`<div class="sb-sec">${n.s}</div>`;ls=n.s;}
+      h+=`<div class="ni" data-p="${n.k}" onclick="Router.go('${n.k}')"><span class="ico">${n.i}</span>${n.l}</div>`;
+    });
+    document.getElementById('sbnav').innerHTML=h;
+  },
+  activeNav(p){document.querySelectorAll('.ni').forEach(e=>e.classList.toggle('active',e.dataset.p===p))},
+  title(t,a=''){document.getElementById('pgtitle').textContent=t;document.getElementById('pgact').innerHTML=a},
+  html(h){document.getElementById('content').innerHTML=h},
+  f(v){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(v||0)},
+  fd(d){if(!d)return'';const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`},
+  modal(h,sz=''){document.getElementById('mc').innerHTML=`<div class="mov" onclick="if(event.target===this)UI.cm()"><div class="modal ${sz}">${h}</div></div>`},
+  cm(){document.getElementById('mc').innerHTML=''},
+  toast(msg,t='ok'){
+    const el=document.createElement('div');el.className='toast';
+    const clr={ok:['#dcfce7','#15803d'],err:['#fee2e2','#b91c1c'],info:['#dbeafe','#1d4ed8']}[t]||['#dcfce7','#15803d'];
+    el.style.cssText=`background:${clr[0]};color:${clr[1]}`;
+    el.innerHTML=(t==='ok'?'✅ ':t==='err'?'❌ ':'ℹ️ ')+msg;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),3000);
+  },
+  ava(u,sz=36){
+    const s=`width:${sz}px;height:${sz}px;border-radius:50%;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:${Math.round(sz*.38)}px;font-weight:700;color:#fff;background:var(--ac)`;
+    if(u.photo)return`<div style="${s}"><img src="${u.photo}" style="width:100%;height:100%;object-fit:cover"></div>`;
+    return`<div style="${s}">${u.name[0]}</div>`;
+  },
+  sb(s){
+    const m={paid:'bok',pending:'bwarn',cancelled:'berr'};
+    const l={paid:'Pago',pending:'Pendente',cancelled:'Cancelado'};
+    return`<span class="badge ${m[s]||'bgray'}">${l[s]||s}</span>`;
+  },
+  pc(p){return p>=100?'green':p>=60?'blue':p>=30?'amber':'red'}
+};
+
+// ═══════════════════════════════════════════════════════
+// ROUTER
+// ═══════════════════════════════════════════════════════
+const Router={
+  go(p){
+    if(!Auth.can(p))p='dashboard';
+    UI.activeNav(p);Pages[p]?.render();
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+// PAGES
+// ═══════════════════════════════════════════════════════
+const Pages={
+
+// ── DASHBOARD ──────────────────────────────────────────
+dashboard:{render(){
+  const cfg=DB.cfg();
+  UI.title(cfg.companyName||'Dashboard',`<span style="font-size:12px;color:var(--mut)">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</span>`);
+  const sales=DB.sales();const now=new Date();const mo=now.getMonth();const yr=now.getFullYear();
+  const mS=sales.filter(s=>s.st!=='cancelled'&&new Date(s.date).getMonth()===mo&&new Date(s.date).getFullYear()===yr);
+  const yS=sales.filter(s=>s.st!=='cancelled'&&new Date(s.date).getFullYear()===yr);
+  const totM=mS.reduce((a,s)=>a+s.val,0);
+  const totY=yS.reduce((a,s)=>a+s.val,0);
+  const goals=DB.goals();
+  const gm=goals.global.monthly||1;const gy=goals.global.yearly||1;
+  const pm=Math.min(totM/gm*100,100);const py=Math.min(totY/gy*100,100);
+  const totComm=sales.filter(s=>s.st!=='cancelled').reduce((a,s)=>a+(s.totComm||0),0);
+  const cls=DB.clients();
+  const users=DB.users().filter(u=>u.active&&u.commRole);
+  const rk=users.map(u=>{
+    const us=mS.filter(s=>s.comms&&Object.values(s.comms).some(c=>c.uid===u.id));
+    const tot=us.reduce((a,s)=>a+s.val,0);
+    const ig=goals.individual.find(g=>g.uid===u.id);
+    const pct=ig&&ig.monthly>0?Math.min(tot/ig.monthly*100,100):0;
+    return{u,tot,pct,cnt:us.length};
+  }).sort((a,b)=>b.tot-a.tot);
+  const months=[];const mv=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(yr,mo-i,1);
+    months.push(d.toLocaleString('pt-BR',{month:'short'}).replace('.','').slice(0,3));
+    mv.push(sales.filter(s=>{const sd=new Date(s.date);return sd.getMonth()===d.getMonth()&&sd.getFullYear()===d.getFullYear()&&s.st!=='cancelled'}).reduce((a,s)=>a+s.val,0));
+  }
+  UI.html(`
+    <div class="sg">
+      <div class="sc"><div class="sl">Vendas do Mês</div><div class="sv">${UI.f(totM)}</div><div class="ss">${mS.filter(s=>s.st==='paid').length} pago(s) · ${mS.length} total</div></div>
+      <div class="sc"><div class="sl">Meta Mensal</div><div class="sv">${pm.toFixed(0)}%</div><div class="ss">de ${UI.f(goals.global.monthly)}</div></div>
+      <div class="sc"><div class="sl">Vendas no Ano</div><div class="sv">${UI.f(totY)}</div><div class="ss">Meta: ${py.toFixed(0)}%</div></div>
+      <div class="sc"><div class="sl">Clientes</div><div class="sv">${cls.length}</div><div class="ss">cadastrados</div></div>
+      <div class="sc"><div class="sl">Comissões Pagas</div><div class="sv cok" style="font-size:20px">${UI.f(totComm)}</div><div class="ss">acumulado</div></div>
+    </div>
+    <div class="g2 mb2">
+      <div class="card">
+        <div class="ch">Metas do Período <span class="badge ${pm>=100?'bok':pm>=60?'binfo':'bwarn'}">${pm.toFixed(1)}%</span></div>
+        <div class="cb">
+          <div class="flex jb mb1" style="font-size:13px"><span>Mensal</span><span class="cmut">${UI.f(totM)} / ${UI.f(goals.global.monthly)}</span></div>
+          <div class="pbar" style="height:9px"><div class="pf ${UI.pc(pm)}" style="width:${pm}%"></div></div>
+          <div class="flex jb mt2 mb1" style="font-size:13px"><span>Anual</span><span class="cmut">${UI.f(totY)} / ${UI.f(goals.global.yearly)}</span></div>
+          <div class="pbar" style="height:9px"><div class="pf ${UI.pc(py)}" style="width:${py}%"></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch">🏆 Top Vendedores <button class="btn btn-o btn-sm" onclick="Router.go('goals')">Ver Ranking →</button></div>
+        <div style="padding:.5rem 1.2rem">
+          ${rk.slice(0,4).map((r,i)=>`
+            <div class="flex aic g12" style="padding:9px 0;border-bottom:1px solid var(--brd)">
+              <div style="font-size:17px;font-weight:900;width:26px;color:${i===0?'#d97706':i===1?'#94a3b8':i===2?'#c2410c':'var(--mut)'}">${['🥇','🥈','🥉',i+1][i]||i+1}</div>
+              ${UI.ava(r.u,36)}
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.u.name}</div>
+                <div style="font-size:11px;color:var(--mut)">${r.u.roleLabel} · ${r.cnt} venda(s)</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-weight:700;font-size:13px;color:var(--ac)">${UI.f(r.tot)}</div>
+                <div style="font-size:11px;color:var(--mut)">${r.pct.toFixed(0)}%</div>
+              </div>
+            </div>`).join('')}
+          ${rk.length===0?'<div class="empty" style="padding:1.5rem"><div class="ei">🏆</div></div>':''}
+        </div>
+      </div>
+    </div>
+    <div class="g2 mb2">
+      <div class="card">
+        <div class="ch">Evolução — Últimos 6 Meses</div>
+        <div class="cb"><div class="cw"><canvas id="ch1"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="ch">Vendas Recentes <button class="btn btn-o btn-sm" onclick="Router.go('sales')">Ver todas →</button></div>
+        <div class="tw"><table><thead><tr><th>Data</th><th>Cliente</th><th>Valor</th><th>Status</th></tr></thead>
+          <tbody>${sales.slice(-6).reverse().map(s=>{const cl=cls.find(c=>c.id===s.cid);return`<tr><td>${UI.fd(s.date)}</td><td>${cl?.name||'—'}</td><td class="fw7">${UI.f(s.val)}</td><td>${UI.sb(s.st)}</td></tr>`;}).join('')}</tbody>
+        </table></div>
+      </div>
+    </div>
+  `);
+  setTimeout(()=>{
+    const ctx=document.getElementById('ch1');if(!ctx)return;
+    new Chart(ctx,{type:'bar',data:{labels:months,datasets:[{label:'R$',data:mv,backgroundColor:'rgba(37,99,235,.12)',borderColor:'#2563eb',borderWidth:2,borderRadius:6,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>'R$'+(v>=1000?(v/1000).toFixed(0)+'k':v),font:{size:11}},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false},ticks:{font:{size:11}}}}}});
+  },80);
+}},
+
+// ── SALES ──────────────────────────────────────────────
+sales:{q:'',render(){
+  UI.title('Vendas',`
+    <input class="fc" placeholder="🔍 Buscar cliente…" oninput="Pages.sales.q=this.value;Pages.sales._tbl()" style="width:180px">
+    <button class="btn btn-o btn-sm" onclick="Pages.sales._exp('pdf')">📄 PDF</button>
+    <button class="btn btn-o btn-sm" onclick="Pages.sales._exp('xlsx')">📊 Excel</button>
+    <button class="btn btn-p" onclick="Pages.sales._modal()">+ Nova Venda</button>
+  `);this._tbl();
+},
+_tbl(){
+  const q=this.q.toLowerCase();
+  const cls=DB.clients();
+  const sales=DB.sales().filter(s=>{
+    if(!q)return true;
+    const c=cls.find(x=>x.id===s.cid);
+    return(c?.name||'').toLowerCase().includes(q)||(c?.company||'').toLowerCase().includes(q);
+  }).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  UI.html(`<div class="card"><div class="tw"><table>
+    <thead><tr><th>Data</th><th>Cliente</th><th>Empresa</th><th>Valor</th><th>Comissões</th><th>Líquido</th><th>Status</th><th>Método</th><th>Ações</th></tr></thead>
+    <tbody>${sales.map(s=>{
+      const c=cls.find(x=>x.id===s.cid);
+      return`<tr>
+        <td>${UI.fd(s.date)}</td><td class="fw7">${c?.name||'—'}</td><td class="cmut">${c?.company||'—'}</td>
+        <td class="fw7">${UI.f(s.val)}</td><td class="cerr">${UI.f(s.totComm||0)}</td>
+        <td class="cok fw7">${UI.f(s.val-(s.totComm||0))}</td>
+        <td>${UI.sb(s.st)}</td>
+        <td><span class="badge bgray">${s.method==='api'?'🔗 API':'✏️ Manual'}</span></td>
+        <td><div class="flex g8">
+          <button class="btn btn-sm btn-o" onclick="Pages.sales._modal(${s.id})">✏️</button>
+          <button class="btn btn-sm btn-d" onclick="Pages.sales._del(${s.id})">🗑</button>
+        </div></td>
+      </tr>`;
+    }).join('')}
+    ${sales.length===0?'<tr><td colspan="9" class="tc" style="padding:3rem"><div class="empty"><div class="ei">💰</div><h3>Nenhuma venda</h3></div></td></tr>':''}
+    </tbody></table></div></div>`);
+},
+_modal(id){
+  const cfg=DB.cfg();const roles=cfg.commRoles;
+  const cls=DB.clients();const users=DB.users().filter(u=>u.active);
+  const s=id?DB.sales().find(x=>x.id===id):null;
+  const copts=cls.map(c=>`<option value="${c.id}"${s?.cid===c.id?' selected':''}>${c.name}${c.company?' — '+c.company:''}</option>`).join('');
+  const rfields=Object.entries(roles).map(([k,r])=>{
+    const pct=s?.comms?.[k]?.pct??r.pct;
+    const uid=s?.comms?.[k]?.uid||'';
+    const uo=`<option value="">— Nenhum —</option>`+users.map(u=>`<option value="${u.id}"${uid==u.id?' selected':''}>${u.name} (${u.roleLabel})</option>`).join('');
+    return`<div style="display:grid;grid-template-columns:2fr 85px;gap:8px;margin-bottom:8px;align-items:end">
+      <div><label class="fl" style="font-size:11px">${r.label}</label><select class="fc" id="cu_${k}" onchange="Pages.sales._prev()">${uo}</select></div>
+      <div><label class="fl" style="font-size:11px">%</label><input type="number" class="fc" id="cp_${k}" value="${pct}" min="0" max="100" step="0.1" oninput="Pages.sales._prev()"></div>
+    </div>`;
+  }).join('');
+  UI.modal(`
+    <div class="mh">${s?'✏️ Editar Venda':'+ Nova Venda'}<button class="bx" onclick="UI.cm()">×</button></div>
+    <div class="mb">
+      <div class="fr">
+        <div class="fg"><label class="fl">Cliente *</label><select class="fc" id="scl"><option value="">Selecione…</option>${copts}</select></div>
+        <div class="fg"><label class="fl">Data *</label><input type="date" class="fc" id="sdt" value="${s?.date||new Date().toISOString().slice(0,10)}"></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><label class="fl">Valor (R$) *</label><input type="number" class="fc" id="svl" value="${s?.val||''}" min="0" step="0.01" oninput="Pages.sales._prev()" placeholder="0,00"></div>
+        <div class="fg"><label class="fl">Status</label>
+          <select class="fc" id="sst">
+            <option value="paid"${s?.st==='paid'?' selected':''}>✅ Pago</option>
+            <option value="pending"${s?.st==='pending'?' selected':''}>⏳ Pendente</option>
+            <option value="cancelled"${s?.st==='cancelled'?' selected':''}>❌ Cancelado</option>
+          </select></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><label class="fl">Método</label>
+          <select class="fc" id="smt">
+            <option value="manual"${s?.method!=='api'?' selected':''}>✏️ Manual</option>
+            <option value="api"${s?.method==='api'?' selected':''}>🔗 Via API</option>
+          </select></div>
+        <div class="fg"><label class="fl">Observações</label><input type="text" class="fc" id="sno" value="${s?.notes||''}" placeholder="Opcional"></div>
+      </div>
+      <hr class="sep">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:10px">💸 Distribuição de Comissões</div>
+      ${rfields}
+      <div class="cprev" id="cprev"><h4>PRÉVIA DO REPASSE</h4><div id="crows">—</div></div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-o" onclick="UI.cm()">Cancelar</button>
+      <button class="btn btn-p" onclick="Pages.sales._save(${id||'null'})">💾 Salvar</button>
+    </div>
+  `,'modal-lg');this._prev();
+},
+_prev(){
+  const val=parseFloat(document.getElementById('svl')?.value)||0;
+  const roles=DB.cfg().commRoles;const users=DB.users();
+  let h='',tot=0;
+  Object.keys(roles).forEach(k=>{
+    const pct=parseFloat(document.getElementById(`cp_${k}`)?.value)||0;
+    const uid=parseInt(document.getElementById(`cu_${k}`)?.value);
+    const u=users.find(x=>x.id===uid);
+    const amt=val*pct/100;tot+=amt;
+    h+=`<div class="cr"><span>${roles[k].label}${u?' ('+u.name.split(' ')[0]+')':''}</span><span>${pct}% <span class="cpct">= ${UI.f(amt)}</span></span></div>`;
+  });
+  h+=`<div class="cr net"><span>Líquido Empresa</span><span>${UI.f(val-tot)}</span></div>`;
+  const el=document.getElementById('crows');if(el)el.innerHTML=h;
+},
+_save(id){
+  const cid=parseInt(document.getElementById('scl').value);
+  const date=document.getElementById('sdt').value;
+  const val=parseFloat(document.getElementById('svl').value);
+  const st=document.getElementById('sst').value;
+  const method=document.getElementById('smt').value;
+  const notes=document.getElementById('sno').value;
+  if(!cid||!date||!val){UI.toast('Preencha os campos obrigatórios.','err');return;}
+  const roles=DB.cfg().commRoles;
+  const comms={};let totComm=0;
+  Object.keys(roles).forEach(k=>{
+    const pct=parseFloat(document.getElementById(`cp_${k}`)?.value)||0;
+    const uid=parseInt(document.getElementById(`cu_${k}`)?.value)||null;
+    const v=val*pct/100;totComm+=v;
+    comms[k]={uid,pct,v};
+  });
+  const s=DB.sales();
+  if(id){const i=s.findIndex(x=>x.id===id);if(i!==-1)s[i]={...s[i],cid,date,val,st,method,notes,comms,totComm};}
+  else s.push({id:DB.nid(s),cid,date,val,st,method,notes,comms,totComm});
+  DB.ss(s);UI.cm();UI.toast(id?'Venda atualizada!':'Venda registrada!');this.render();
+},
+_del(id){if(!confirm('Excluir esta venda?'))return;DB.ss(DB.sales().filter(s=>s.id!==id));UI.toast('Removida!');this._tbl();},
+_exp(fmt){
+  const sales=DB.sales();const cls=DB.clients();
+  if(fmt==='xlsx'){
+    const rows=sales.map(s=>{const c=cls.find(x=>x.id===s.cid);return{Data:UI.fd(s.date),Cliente:c?.name,Empresa:c?.company,CPF_CNPJ:c?.doc,Valor:s.val,Status:s.st,Metodo:s.method,Comissao:s.totComm,Liquido:s.val-(s.totComm||0)};});
+    const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Vendas');XLSX.writeFile(wb,'vendas.xlsx');UI.toast('Excel gerado!');
+  }else{
+    const{jsPDF}=window.jspdf;const doc=new jsPDF('landscape');
+    doc.setFontSize(16);doc.setFont('helvetica','bold');doc.text('RELATÓRIO DE VENDAS',148,18,{align:'center'});
+    doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(`Gerado: ${new Date().toLocaleDateString('pt-BR')}`,15,26);
+    doc.autoTable({startY:30,head:[['Data','Cliente','Empresa','Valor','Comissões','Líquido','Status']],
+      body:sales.map(s=>{const c=cls.find(x=>x.id===s.cid);return[UI.fd(s.date),c?.name||'',c?.company||'',UI.f(s.val),UI.f(s.totComm||0),UI.f(s.val-(s.totComm||0)),s.st];}),
+      headStyles:{fillColor:[37,99,235]},styles:{fontSize:9}});
+    doc.save('vendas.pdf');UI.toast('PDF gerado!');
+  }
+}},
+
+// ── CLIENTS ────────────────────────────────────────────
+clients:{q:'',render(){
+  UI.title('Clientes',`
+    <input class="fc" placeholder="🔍 Buscar…" oninput="Pages.clients.q=this.value;Pages.clients._tbl()" style="width:180px">
+    <button class="btn btn-o btn-sm" onclick="Pages.clients._exp('pdf')">📄 PDF</button>
+    <button class="btn btn-o btn-sm" onclick="Pages.clients._exp('xlsx')">📊 Excel</button>
+    <button class="btn btn-p" onclick="Pages.clients._modal()">+ Novo Cliente</button>
+  `);this._tbl();
+},
+_tbl(){
+  const q=this.q.toLowerCase();
+  const cls=DB.clients().filter(c=>!q||c.name.toLowerCase().includes(q)||(c.company||'').toLowerCase().includes(q)||(c.doc||'').includes(q));
+  const sales=DB.sales();
+  UI.html(`<div class="card"><div class="tw"><table>
+    <thead><tr><th>Nome</th><th>CPF/CNPJ</th><th>Empresa</th><th>E-mail</th><th>Telefone</th><th>Cidade</th><th>Compras</th><th>Total Pago</th><th>Ações</th></tr></thead>
+    <tbody>${cls.map(c=>{
+      const cs=sales.filter(s=>s.cid===c.id&&s.st==='paid');
+      return`<tr>
+        <td class="fw7">${c.name}</td><td class="cmut">${c.doc||'—'}</td>
+        <td>${c.company||'—'}</td><td class="cmut">${c.email||'—'}</td>
+        <td>${c.phone||'—'}</td><td class="cmut">${c.city||'—'}</td>
+        <td class="tc">${cs.length}</td>
+        <td class="fw7 cok">${UI.f(cs.reduce((a,s)=>a+s.val,0))}</td>
+        <td><div class="flex g8">
+          <button class="btn btn-sm btn-o" onclick="Pages.clients._modal(${c.id})">✏️</button>
+          <button class="btn btn-sm btn-d" onclick="Pages.clients._del(${c.id})">🗑</button>
+        </div></td>
+      </tr>`;
+    }).join('')}
+    ${cls.length===0?'<tr><td colspan="9" class="tc" style="padding:3rem"><div class="empty"><div class="ei">👥</div><h3>Nenhum cliente</h3></div></td></tr>':''}
+    </tbody></table></div></div>`);
+},
+_modal(id){
+  const c=id?DB.clients().find(x=>x.id===id):null;
+  UI.modal(`
+    <div class="mh">${c?'✏️ Editar':'+ Novo'} Cliente<button class="bx" onclick="UI.cm()">×</button></div>
+    <div class="mb">
+      <div class="fr"><div class="fg"><label class="fl">Nome Completo *</label><input type="text" class="fc" id="cn" value="${c?.name||''}"></div>
+        <div class="fg"><label class="fl">CPF / CNPJ</label><input type="text" class="fc" id="cd" value="${c?.doc||''}" placeholder="000.000.000-00"></div></div>
+      <div class="fr"><div class="fg"><label class="fl">Empresa</label><input type="text" class="fc" id="cc" value="${c?.company||''}"></div>
+        <div class="fg"><label class="fl">E-mail</label><input type="email" class="fc" id="ce" value="${c?.email||''}"></div></div>
+      <div class="fr"><div class="fg"><label class="fl">Telefone</label><input type="text" class="fc" id="ct" value="${c?.phone||''}"></div>
+        <div class="fg"><label class="fl">Cidade / UF</label><input type="text" class="fc" id="cct" value="${c?.city||''}" placeholder="São Paulo - SP"></div></div>
+      <div class="fg"><label class="fl">Observações</label><textarea class="fc" id="cno">${c?.notes||''}</textarea></div>
+    </div>
+    <div class="mf"><button class="btn btn-o" onclick="UI.cm()">Cancelar</button><button class="btn btn-p" onclick="Pages.clients._save(${id||'null'})">💾 Salvar</button></div>
+  `);
+},
+_save(id){
+  const name=document.getElementById('cn').value.trim();
+  if(!name){UI.toast('Informe o nome.','err');return;}
+  const obj={name,doc:document.getElementById('cd').value,company:document.getElementById('cc').value,email:document.getElementById('ce').value,phone:document.getElementById('ct').value,city:document.getElementById('cct').value,notes:document.getElementById('cno').value,at:new Date().toISOString().slice(0,10)};
+  const c=DB.clients();
+  if(id){const i=c.findIndex(x=>x.id===id);if(i!==-1)c[i]={...c[i],...obj};}else c.push({id:DB.nid(c),...obj});
+  DB.sc(c);UI.cm();UI.toast(id?'Cliente atualizado!':'Cliente cadastrado!');this._tbl();
+},
+_del(id){if(!confirm('Excluir?'))return;DB.sc(DB.clients().filter(c=>c.id!==id));UI.toast('Removido!');this._tbl();},
+_exp(fmt){
+  const cls=DB.clients();const sales=DB.sales();
+  if(fmt==='xlsx'){
+    const rows=cls.map(c=>{const cs=sales.filter(s=>s.cid===c.id&&s.st==='paid');return{Nome:c.name,CPF_CNPJ:c.doc,Empresa:c.company,Email:c.email,Telefone:c.phone,Cidade:c.city,Compras:cs.length,Total:cs.reduce((a,s)=>a+s.val,0)};});
+    const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Clientes');XLSX.writeFile(wb,'clientes.xlsx');UI.toast('Excel gerado!');
+  }else{
+    const{jsPDF}=window.jspdf;const doc=new jsPDF();
+    doc.setFontSize(16);doc.setFont('helvetica','bold');doc.text('BASE DE CLIENTES',105,20,{align:'center'});
+    doc.autoTable({startY:28,head:[['Nome','CPF/CNPJ','Empresa','Compras','Total Pago']],body:cls.map(c=>{const cs=sales.filter(s=>s.cid===c.id&&s.st==='paid');return[c.name,c.doc||'',c.company||'',cs.length,UI.f(cs.reduce((a,s)=>a+s.val,0))];}),headStyles:{fillColor:[37,99,235]}});
+    doc.save('clientes.pdf');UI.toast('PDF gerado!');
+  }
+}},
+
+// ── COMMISSIONS ────────────────────────────────────────
+commissions:{render(){
+  UI.title('Comissões',`
+    <button class="btn btn-o btn-sm" onclick="Pages.commissions._exp('pdf')">📄 PDF Geral</button>
+    <button class="btn btn-o btn-sm" onclick="Pages.commissions._exp('xlsx')">📊 Excel</button>
+  `);
+  const users=DB.users().filter(u=>u.active&&u.commRole);
+  const sales=DB.sales().filter(s=>s.st!=='cancelled');
+  const cfg=DB.cfg();
+  const data=users.map(u=>{
+    let tot=0,totS=0,cnt=0;
+    sales.forEach(s=>{
+      if(!s.comms)return;
+      Object.values(s.comms).forEach(c=>{if(c.uid===u.id){tot+=c.v;totS+=s.val;cnt++;}});
+    });
+    return{u,tot,totS,cnt};
+  }).sort((a,b)=>b.tot-a.tot);
+  const totAll=data.reduce((a,d)=>a+d.tot,0);
+  UI.html(`
+    <div class="sg mb2">
+      ${data.map(d=>`<div class="sc">
+        <div class="flex aic g12 mb1">${UI.ava(d.u,40)}<div><div class="fw7" style="font-size:13.5px">${d.u.name}</div><div class="cmut" style="font-size:11px">${d.u.roleLabel}</div></div></div>
+        <div class="sv cok" style="font-size:19px">${UI.f(d.tot)}</div>
+        <div class="ss">${d.cnt} venda(s) · ${UI.f(d.totS)} vendido</div>
+      </div>`).join('')}
+    </div>
+    <div class="card mb2">
+      <div class="ch">Detalhamento por Profissional <span class="badge binfo">Total: ${UI.f(totAll)}</span></div>
+      <div class="tw"><table>
+        <thead><tr><th>Profissional</th><th>Papel</th><th>Vendas</th><th>Total Vendido</th><th>% Médio</th><th>Total Comissão</th><th>Ações</th></tr></thead>
+        <tbody>${data.map(d=>{
+          const avg=d.totS>0?(d.tot/d.totS*100).toFixed(1):0;
+          return`<tr>
+            <td><div class="flex aic g8">${UI.ava(d.u,30)}<span class="fw7">${d.u.name}</span></div></td>
+            <td><span class="badge bpurp">${d.u.roleLabel}</span></td>
+            <td class="tc">${d.cnt}</td><td>${UI.f(d.totS)}</td><td>${avg}%</td>
+            <td class="fw7 cok">${UI.f(d.tot)}</td>
+            <td><div class="flex g8">
+              <button class="btn btn-sm btn-o" onclick="Pages.commissions._detail(${d.u.id})">📋 Detalhar</button>
+              <button class="btn btn-sm btn-p" onclick="Pages.commissions._expUser(${d.u.id})">📄 PDF</button>
+            </div></td>
+          </tr>`;
+        }).join('')}
+        ${data.length===0?'<tr><td colspan="7" class="tc cmut" style="padding:2rem">Nenhum dado</td></tr>':''}
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="ch">Distribuição por Papel</div>
+      <div class="cb"><div class="g3">
+        ${Object.entries(cfg.commRoles).map(([k,r])=>{
+          const rt=sales.reduce((a,s)=>a+(s.comms?.[k]?.v||0),0);
+          return`<div style="padding:.85rem;border:1px solid var(--brd);border-radius:var(--r)">
+            <div class="sl">${r.label} — ${r.pct}%</div>
+            <div style="font-size:22px;font-weight:800;color:var(--ac)">${UI.f(rt)}</div>
+          </div>`;
+        }).join('')}
+      </div></div>
+    </div>
+  `);
+},
+_detail(uid){
+  const u=DB.users().find(x=>x.id===uid);
+  const sales=DB.sales().filter(s=>s.st!=='cancelled'&&s.comms&&Object.values(s.comms).some(c=>c.uid===uid));
+  const cls=DB.clients();let tot=0;
+  const rows=sales.map(s=>{const c=Object.values(s.comms).find(x=>x.uid===uid);tot+=c?.v||0;const cl=cls.find(x=>x.id===s.cid);return`<tr><td>${UI.fd(s.date)}</td><td>${cl?.name||'—'}</td><td>${UI.f(s.val)}</td><td>${c?.pct||0}%</td><td class="fw7 cok">${UI.f(c?.v||0)}</td></tr>`;}).join('');
+  UI.modal(`
+    <div class="mh">💸 Comissões — ${u.name}<button class="bx" onclick="UI.cm()">×</button></div>
+    <div class="mb">
+      <div class="flex aic g12 mb3">${UI.ava(u,52)}
+        <div><div style="font-size:18px;font-weight:700">${u.name}</div><div class="cmut">${u.roleLabel}</div></div>
+        <div style="margin-left:auto;text-align:right"><div style="font-size:22px;font-weight:800;color:var(--ok)">${UI.f(tot)}</div><div class="cmut" style="font-size:12px">Total comissões</div></div>
+      </div>
+      <div class="tw"><table><thead><tr><th>Data</th><th>Cliente</th><th>Valor Venda</th><th>%</th><th>Comissão</th></tr></thead>
+        <tbody>${rows||'<tr><td colspan="5" class="tc cmut" style="padding:2rem">Sem comissões</td></tr>'}</tbody>
+      </table></div>
+    </div>
+    <div class="mf"><button class="btn btn-o" onclick="UI.cm()">Fechar</button><button class="btn btn-p" onclick="Pages.commissions._expUser(${uid})">📄 PDF</button></div>
+  `,'modal-lg');
+},
+_expUser(uid){
+  const{jsPDF}=window.jspdf;const doc=new jsPDF();
+  const u=DB.users().find(x=>x.id===uid);
+  const sales=DB.sales().filter(s=>s.st!=='cancelled'&&s.comms&&Object.values(s.comms).some(c=>c.uid===uid));
+  const cls=DB.clients();let tot=0;
+  const rows=sales.map(s=>{const c=Object.values(s.comms).find(x=>x.uid===uid);tot+=c?.v||0;const cl=cls.find(x=>x.id===s.cid);return[UI.fd(s.date),cl?.name||'—',UI.f(s.val),`${c?.pct||0}%`,UI.f(c?.v||0)];});
+  doc.setFontSize(16);doc.setFont('helvetica','bold');doc.text('RELATÓRIO DE COMISSÕES',105,18,{align:'center'});
+  doc.setFontSize(11);doc.setFont('helvetica','normal');
+  doc.text(`Profissional: ${u.name} | ${u.roleLabel}`,20,28);
+  doc.text(`Gerado: ${new Date().toLocaleDateString('pt-BR')} | Total: ${UI.f(tot)}`,20,35);
+  doc.autoTable({startY:42,head:[['Data','Cliente','Valor Venda','%','Comissão']],body:rows,foot:[['','','','TOTAL',UI.f(tot)]],headStyles:{fillColor:[37,99,235]},footStyles:{fillColor:[22,163,74],textColor:[255,255,255]}});
+  doc.save(`comissoes_${u.name.replace(/ /g,'_')}.pdf`);UI.toast('PDF gerado!');
+},
+_exp(fmt){
+  const users=DB.users().filter(u=>u.active&&u.commRole);
+  const sales=DB.sales().filter(s=>s.st!=='cancelled');
+  const cls=DB.clients();
+  if(fmt==='xlsx'){
+    const rows=[];
+    users.forEach(u=>{
+      sales.forEach(s=>{
+        if(!s.comms)return;
+        Object.values(s.comms).forEach(c=>{
+          if(c.uid===u.id){const cl=cls.find(x=>x.id===s.cid);rows.push({Vendedor:u.name,Papel:u.roleLabel,Data:UI.fd(s.date),Cliente:cl?.name||'',Valor_Venda:s.val,Percentual:c.pct,Comissao:c.v});}
+        });
+      });
+    });
+    const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Comissões');XLSX.writeFile(wb,'comissoes.xlsx');UI.toast('Excel gerado!');
+  }else{
+    const{jsPDF}=window.jspdf;const doc=new jsPDF();
+    doc.setFontSize(16);doc.setFont('helvetica','bold');doc.text('COMISSÕES GERAL',105,18,{align:'center'});
+    doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(`Gerado: ${new Date().toLocaleDateString('pt-BR')}`,20,26);
+    const rows=users.map(u=>{let tot=0,totS=0;sales.forEach(s=>s.comms&&Object.values(s.comms).forEach(c=>{if(c.uid===u.id){tot+=c.v;totS+=s.val;}}));return[u.name,u.roleLabel,UI.f(totS),UI.f(tot)];});
+    doc.autoTable({startY:32,head:[['Vendedor','Papel','Total Vendido','Comissão']],body:rows,headStyles:{fillColor:[37,99,235]}});
+    doc.save('comissoes_geral.pdf');UI.toast('PDF gerado!');
+  }
+}},
+
+// ── GOALS / RANKING ────────────────────────────────────
+goals:{render(){
+  UI.title('Metas & Ranking',`
+    <button class="btn btn-o btn-sm" onclick="Pages.goals._editG()">🎯 Metas Globais</button>
+    <button class="btn btn-o btn-sm" onclick="Pages.goals._editI()">👤 Metas Individuais</button>
+    <button class="btn btn-o btn-sm" onclick="Pages.goals.render()">🔄 Atualizar</button>
+  `);
+  const goals=DB.goals();const now=new Date();const mo=now.getMonth();const yr=now.getFullYear();
+  const sales=DB.sales().filter(s=>s.st!=='cancelled');
+  const mS=sales.filter(s=>{const d=new Date(s.date);return d.getMonth()===mo&&d.getFullYear()===yr;});
+  const totM=mS.reduce((a,s)=>a+s.val,0);
+  const totY=sales.filter(s=>new Date(s.date).getFullYear()===yr).reduce((a,s)=>a+s.val,0);
+  const pm=goals.global.monthly>0?Math.min(totM/goals.global.monthly*100,100):0;
+  const py=goals.global.yearly>0?Math.min(totY/goals.global.yearly*100,100):0;
+  const users=DB.users().filter(u=>u.active&&u.commRole);
+  const rk=users.map(u=>{
+    const us=mS.filter(s=>s.comms&&Object.values(s.comms).some(c=>c.uid===u.id));
+    const tot=us.reduce((a,s)=>a+s.val,0);
+    const comm=us.reduce((a,s)=>{const c=Object.values(s.comms||{}).find(x=>x.uid===u.id);return a+(c?c.v:0);},0);
+    const ig=goals.individual.find(g=>g.uid===u.id);
+    const pct=ig&&ig.monthly>0?Math.min(tot/ig.monthly*100,100):0;
+    return{u,tot,comm,pct,goal:ig?.monthly||0,cnt:us.length};
+  }).sort((a,b)=>b.pct-a.pct||b.tot-a.tot);
+  const pc=['gold','silver','bronze'];
+  const pe=['🥇','🥈','🥉'];
+  UI.html(`
+    <div class="g2 mb2">
+      <div class="card">
+        <div class="ch">🎯 Metas Globais <button class="btn btn-sm btn-o" onclick="Pages.goals._editG()">✏️</button></div>
+        <div class="cb">
+          <div class="flex jb mb1" style="font-size:13px"><span class="fw7">Mensal</span><span class="cmut">${UI.f(totM)} / ${UI.f(goals.global.monthly)}</span></div>
+          <div class="pbar" style="height:9px"><div class="pf ${UI.pc(pm)}" style="width:${pm}%"></div></div>
+          <div style="font-size:11px;color:var(--mut);text-align:right;margin-top:2px">${pm.toFixed(1)}%</div>
+          <div class="flex jb mt2 mb1" style="font-size:13px"><span class="fw7">Anual</span><span class="cmut">${UI.f(totY)} / ${UI.f(goals.global.yearly)}</span></div>
+          <div class="pbar" style="height:9px"><div class="pf ${UI.pc(py)}" style="width:${py}%"></div></div>
+          <div style="font-size:11px;color:var(--mut);text-align:right;margin-top:2px">${py.toFixed(1)}%</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch">👤 Metas Individuais <button class="btn btn-sm btn-o" onclick="Pages.goals._editI()">✏️</button></div>
+        <div class="cb" style="max-height:230px;overflow-y:auto">
+          ${rk.map(r=>`<div class="mb2">
+            <div class="flex jb mb1" style="font-size:12px"><span class="fw7">${r.u.name} <span class="badge bgray">${r.u.roleLabel}</span></span><span class="cmut">${UI.f(r.tot)} / ${UI.f(r.goal)}</span></div>
+            <div class="pbar"><div class="pf ${UI.pc(r.pct)}" style="width:${r.pct}%"></div></div>
+            <div style="font-size:11px;color:var(--mut);margin-top:2px">${r.pct.toFixed(1)}%</div>
+          </div>`).join('')}
+          ${rk.length===0?'<div class="cmut tc">Nenhum vendedor</div>':''}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">🏆 Ranking — ${now.toLocaleString('pt-BR',{month:'long',year:'numeric'})} <span class="badge binfo">${rk.length} competidores</span></div>
+      <div class="cb">
+        <div class="rg">
+          ${rk.map((r,i)=>`<div class="rcard" style="${i<3?'border-left:4px solid '+(i===0?'#d97706':i===1?'#94a3b8':'#c2410c'):''}">
+            <div class="rpos ${pc[i]||''}">${pe[i]||i+1}</div>
+            <div class="rav">${r.u.photo?`<img src="${r.u.photo}">`:`${r.u.name[0]}`}</div>
+            <div class="ri">
+              <div class="rn">${r.u.name}</div>
+              <div class="rr">${r.u.roleLabel} · ${r.cnt} venda(s) no mês</div>
+              <div class="flex aic g8 mb1"><div class="rv">${UI.f(r.tot)}</div><div class="cmut" style="font-size:12px">comissão: ${UI.f(r.comm)}</div></div>
+              <div style="font-size:11px;color:var(--mut);margin-bottom:3px">${r.pct.toFixed(1)}% da meta ${r.goal>0?'('+UI.f(r.goal)+')':'(sem meta)'}</div>
+              <div class="pbar"><div class="pf ${UI.pc(r.pct)}" style="width:${r.pct}%"></div></div>
+            </div>
+          </div>`).join('')}
+          ${rk.length===0?'<div class="empty"><div class="ei">🏆</div><h3>Sem dados de ranking</h3><p>Cadastre vendedores e registre vendas</p></div>':''}
+        </div>
+      </div>
+    </div>
+  `);
+},
+_editG(){
+  const g=DB.goals();
+  UI.modal(`
+    <div class="mh">🎯 Metas Globais<button class="bx" onclick="UI.cm()">×</button></div>
+    <div class="mb">
+      <div class="fg"><label class="fl">Meta Mensal (R$)</label><input type="number" class="fc" id="gm" value="${g.global.monthly}" min="0"></div>
+      <div class="fg"><label class="fl">Meta Anual (R$)</label><input type="number" class="fc" id="gy" value="${g.global.yearly}" min="0"></div>
+    </div>
+    <div class="mf"><button class="btn btn-o" onclick="UI.cm()">Cancelar</button><button class="btn btn-p" onclick="Pages.goals._saveG()">💾 Salvar</button></div>
+  `);
+},
+_saveG(){
+  const g=DB.goals();g.global.monthly=parseFloat(document.getElementById('gm').value)||0;g.global.yearly=parseFloat(document.getElementById('gy').value)||0;
+  DB.sg(g);UI.cm();UI.toast('Metas globais salvas!');this.render();
+},
+_editI(){
+  const users=DB.users().filter(u=>u.active&&u.commRole);
+  const g=DB.goals();
+  UI.modal(`
+    <div class="mh">👤 Metas Individuais<button class="bx" onclick="UI.cm()">×</button></div>
+    <div class="mb">
+      ${users.map(u=>{const ig=g.individual.find(x=>x.uid===u.id);return`<div style="display:grid;grid-template-columns:auto 1fr 1fr;gap:12px;align-items:center;padding:10px;border:1px solid var(--brd);border-radius:8px;margin-bottom:10px">
+        <div class="flex aic g8">${UI.ava(u,34)}<div><div class="fw7" style="font-size:12.5px">${u.name}</div><div style="font-size:11px;color:var(--mut)">${u.roleLabel}</div></div></div>
+        <div><label style="font-size:11px;color:var(--mut)">Mensal (R$)</label><input type="number" class="fc" id="im_${u.id}" value="${ig?.monthly||0}" min="0"></div>
+        <div><label style="font-size:11px;color:var(--mut)">Anual (R$)</label><input type="number" class="fc" id="iy_${u.id}" value="${ig?.yearly||0}" min="0"></div>
+      </div>`;}).join('')}
+      ${users.length===0?'<p class="cmut tc">Nenhum vendedor</p>':''}
+    </div>
+    <div class="mf"><button class="btn btn-o" onclick="UI.cm()">Cancelar</button><button class="btn btn-p" onclick="Pages.goals._saveI()">💾 Salvar</button></div>
+  `,'modal-lg');
+},
+_saveI(){
+  const users=DB.users().filter(u=>u.active&&u.commRole);
+  const g=DB.goals();
+  g.individual=users.map(u=>({uid:u.id,monthly:parseFloat(document.getElementById(`im_${u.id}`)?.value)||0,yearly:parseFloat(document.getElementById(`iy_${u.id}`)?.value)||0}));
+  DB.sg(g);UI.cm();UI.toast('Metas salvas!');this.render();
+}},
+
+// ── DRE ────────────────────────────────────────────────
+dre:{period:'month',render(){
+  UI.title('DRE — Demonstrativo de Resultado',`
+    <select class="fc" style="width:auto" onchange="Pages.dre.period=this.value;Pages.dre._body()">
+      <option value="month">Este Mês</option><option value="quarter">Este Trimestre</option>
+      <option value="year">Este Ano</option><option value="all">Todo o Período</option>
+    </select>
+    <button class="btn btn-o btn-sm" onclick="Pages.dre._pdf()">📄 PDF</button>
+    <button class="btn btn-o btn-sm" onclick="Pages.dre._xlsx()">📊 Excel</button>
+  `);this._body();
+},
+_fs(){
+  const now=new Date();
+  return DB.sales().filter(s=>{
+    if(s.st==='cancelled')return false;
+    const d=new Date(s.date);
+    if(this.period==='month')return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+    if(this.period==='quarter'){const q=Math.floor(now.getMonth()/3);return Math.floor(d.getMonth()/3)===q&&d.getFullYear()===now.getFullYear();}
+    if(this.period==='year')return d.getFullYear()===now.getFullYear();
+    return true;
+  });
+},
+_pl(){const now=new Date();return{month:now.toLocaleString('pt-BR',{month:'long',year:'numeric'}),quarter:`T${Math.floor(now.getMonth()/3)+1}/${now.getFullYear()}`,year:now.getFullYear().toString(),all:'Todo o Período'}[this.period];},
+_body(){
+  const sales=this._fs();const cfg=DB.cfg();const roles=cfg.commRoles;
+  const totR=sales.reduce((a,s)=>a+s.val,0);
+  const totC=sales.reduce((a,s)=>a+(s.totComm||0),0);
+  const gross=totR-totC;
+  const byR={};Object.keys(roles).forEach(k=>{byR[k]=sales.reduce((a,s)=>a+(s.comms?.[k]?.v||0),0);});
+  const margin=totR>0?(gross/totR*100).toFixed(1):0;
+  const ticket=sales.length>0?totR/sales.length:0;
+  UI.html(`
+    <div class="g3 mb2">
+      <div class="sc"><div class="sl">Receita Bruta</div><div class="sv cok">${UI.f(totR)}</div><div class="ss">${sales.length} vendas</div></div>
+      <div class="sc"><div class="sl">Total Comissões</div><div class="sv cerr">${UI.f(totC)}</div><div class="ss">${totR>0?(totC/totR*100).toFixed(1):0}% da receita</div></div>
+      <div class="sc"><div class="sl">Receita Líquida</div><div class="sv" style="color:var(--ac)">${UI.f(gross)}</div><div class="ss">Margem: ${margin}%</div></div>
+    </div>
+    <div class="g2 mb2">
+      <div class="card" id="dre-main">
+        <div class="ch">DRE — ${this._pl()} <span class="badge binfo">${sales.length} vendas</span></div>
+        <div class="cb">
+          <div class="dr sec"><span>📥 RECEITAS</span></div>
+          <div class="dr"><span>Receita Bruta de Vendas</span><span class="fw7 cok">${UI.f(totR)}</span></div>
+          <div class="dr ttl"><span>= RECEITA OPERACIONAL BRUTA</span><span class="cok">${UI.f(totR)}</span></div>
+          <div class="dr sec" style="margin-top:1rem"><span>📤 DEDUÇÕES — Comissões</span></div>
+          ${Object.entries(roles).map(([k,r])=>`<div class="dr"><span style="padding-left:1rem">(-) ${r.label} — ${r.pct}%</span><span class="cerr">(${UI.f(byR[k]||0)})</span></div>`).join('')}
+          <div class="dr ttl"><span>= TOTAL COMISSÕES</span><span class="cerr">(${UI.f(totC)})</span></div>
+          <div class="dr sec" style="margin-top:1rem"><span>💰 RESULTADO</span></div>
+          <div class="dr ttl" style="background:${gross>=0?'#dcfce7':'#fee2e2'};padding:8px 12px;border-radius:6px;border:none">
+            <span>= RECEITA LÍQUIDA (empresa)</span><span style="color:${gross>=0?'var(--ok)':'var(--err)'}">${UI.f(gross)}</span>
+          </div>
+          <div style="margin-top:1rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;font-size:12px">
+            <div style="padding:8px;background:#f8fafc;border-radius:6px"><span class="cmut">Margem Líquida:</span> <strong>${margin}%</strong></div>
+            <div style="padding:8px;background:#f8fafc;border-radius:6px"><span class="cmut">Ticket Médio:</span> <strong>${UI.f(ticket)}</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch">Evolução de Comissões por Papel</div>
+        <div class="cb"><div class="cw"><canvas id="dre-ch"></canvas></div></div>
+      </div>
+    </div>
+  `);
+  setTimeout(()=>{
+    const ctx=document.getElementById('dre-ch');if(!ctx)return;
+    const roles=DB.cfg().commRoles;
+    new Chart(ctx,{type:'doughnut',data:{labels:Object.values(roles).map(r=>r.label),datasets:[{data:Object.keys(roles).map(k=>byR[k]||0),backgroundColor:['#3b82f6','#8b5cf6','#f59e0b','#10b981'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
+  },80);
+},
+_pdf(){
+  const sales=this._fs();const cfg=DB.cfg();const roles=cfg.commRoles;
+  const totR=sales.reduce((a,s)=>a+s.val,0);const totC=sales.reduce((a,s)=>a+(s.totComm||0),0);
+  const{jsPDF}=window.jspdf;const doc=new jsPDF();
+  doc.setFontSize(18);doc.setFont('helvetica','bold');doc.text('DEMONSTRATIVO DE RESULTADO',105,20,{align:'center'});
+  doc.setFontSize(11);doc.setFont('helvetica','normal');doc.text(`Período: ${this._pl()} | Gerado: ${new Date().toLocaleDateString('pt-BR')}`,105,28,{align:'center'});
+  const body=[];
+  body.push(['RECEITA BRUTA','',UI.f(totR)]);
+  Object.entries(roles).forEach(([k,r])=>{const v=sales.reduce((a,s)=>a+(s.comms?.[k]?.v||0),0);body.push([`  (-) ${r.label}`,`${r.pct}%`,`(${UI.f(v)})`]);});
+  body.push(['TOTAL COMISSÕES','',`(${UI.f(totC)})`]);
+  body.push(['= RECEITA LÍQUIDA','',UI.f(totR-totC)]);
+  doc.autoTable({startY:34,head:[['Descrição','%','Valor']],body,headStyles:{fillColor:[37,99,235]},columnStyles:{2:{halign:'right'}},didParseCell:(d)=>{if(d.row.index===body.length-1)d.cell.styles.fontStyle='bold';}});
+  doc.save(`dre_${this.period}.pdf`);UI.toast('PDF gerado!');
+},
+_xlsx(){
+  const sales=this._fs();const cfg=DB.cfg();const roles=cfg.commRoles;
+  const totR=sales.reduce((a,s)=>a+s.val,0);const totC=sales.reduce((a,s)=>a+(s.totComm||0),0);
+  const rows=[{Descricao:'RECEITA BRUTA',Percentual:'',Valor:totR}];
+  Object.entries(roles).forEach(([k,r])=>{const v=sales.reduce((a,s)=>a+(s.comms?.[k]?.v||0),0);rows.push({Descricao:`(-) ${r.label}`,Percentual:`${r.pct}%`,Valor:-v});});
+  rows.push({Descricao:'TOTAL COMISSÕES',Percentual:'',Valor:-totC},{Descricao:'RECEITA LIQUIDA',Percentual:'',Valor:totR-totC});
+  const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DRE');XLSX.writeFile(wb,'dre.xlsx');UI.toast('Excel gerado!');
+}},
+
+// ── REPORTS ────────────────────────────────────────────
+reports:{render(){
+  UI.title('Relatórios');
+  const sales=DB.sales();const cls=DB.clients();const users=DB.users();
+  const totR=sales.filter(s=>s.st!=='cancelled').reduce((a,s)=>a+s.val,0);
+  const totC=sales.filter(s=>s.st!=='cancelled').reduce((a,s)=>a+(s.totComm||0),0);
+  UI.html(`
+    <div class="g3 mb2">
+      <div class="card"><div class="cb" style="text-align:center">
+        <div style="font-size:36px;margin-bottom:8px">📊</div>
+        <div class="fw7" style="font-size:15px;margin-bottom:6px">Relatório de Vendas</div>
+        <div class="cmut" style="font-size:12px;margin-bottom:12px">Todas as vendas com detalhes e comissões</div>
+        <div class="flex g8" style="justify-content:center">
+          <button class="btn btn-o btn-sm" onclick="Pages.sales._exp('pdf')">📄 PDF</button>
+          <button class="btn btn-o btn-sm" onclick="Pages.sales._exp('xlsx')">📊 Excel</button>
+        </div>
+      </div></div>
+      <div class="card"><div class="cb" style="text-align:center">
+        <div style="font-size:36px;margin-bottom:8px">👥</div>
+        <div class="fw7" style="font-size:15px;margin-bottom:6px">Base de Clientes</div>
+        <div class="cmut" style="font-size:12px;margin-bottom:12px">Clientes com histórico de compras</div>
+        <div class="flex g8" style="justify-content:center">
+          <button class="btn btn-o btn-sm" onclick="Pages.clients._exp('pdf')">📄 PDF</button>
+          <button class="btn btn-o btn-sm" onclick="Pages.clients._exp('xlsx')">📊 Excel</button>
+        </div>
+      </div></div>
+      <div class="card"><div class="cb" style="text-align:center">
+        <div style="font-size:36px;margin-bottom:8px">💸</div>
+        <div class="fw7" style="font-size:15px;margin-bottom:6px">Comissões</div>
+        <div class="cmut" style="font-size:12px;margin-bottom:12px">Detalhamento de repasses por vendedor</div>
+        <div class="flex g8" style="justify-content:center">
+          <button class="btn btn-o btn-sm" onclick="Pages.commissions._exp('pdf')">📄 PDF</button>
+          <button class="btn btn-o btn-sm" onclick="Pages.commissions._exp('xlsx')">📊 Excel</button>
+        </div>
+      </div></div>
+    </div>
+    <div class="g2 mb2">
+      <div class="card"><div class="cb" style="text-align:center">
+        <div style="font-size:36px;margin-bottom:8px">📈</div>
+        <div class="fw7" style="font-size:15px;margin-bottom:6px">DRE — Este Mês</div>
+        <div class="cmut" style="font-size:12px;margin-bottom:12px">Demonstrativo de resultado</div>
+        <div class="flex g8" style="justify-content:center">
+          <button class="btn btn-o btn-sm" onclick="Pages.dre.period='month';Pages.dre._pdf()">📄 PDF</button>
+          <button class="btn btn-o btn-sm" onclick="Pages.dre.period='month';Pages.dre._xlsx()">📊 Excel</button>
+        </div>
+      </div></div>
+      <div class="card"><div class="cb" style="text-align:center">
+        <div style="font-size:36px;margin-bottom:8px">🏆</div>
+        <div class="fw7" style="font-size:15px;margin-bottom:6px">Relatório por Vendedor</div>
+        <div class="cmut" style="font-size:12px;margin-bottom:12px">PDF individual de comissões</div>
+        <div class="flex g8" style="justify-content:center;flex-wrap:wrap">
+          ${users.filter(u=>u.active&&u.commRole).map(u=>`<button class="btn btn-o btn-sm" onclick="Pages.commissions._expUser(${u.id})">${u.name.split(' ')[0]}</button>`).join('')}
+        </div>
+      </div></div>
+    </div>
+    <div class="card">
+      <div class="ch">📋 Resumo Geral</div>
+      <div class="cb">
+        <div class="g3">
+          <div style="padding:.8rem;border:1px solid var(--brd);border-radius:var(--r)">
+            <div class="sl">Total Vendas</div><div class="sv">${sales.length}</div>
+            <div class="ss">Pagas: ${sales.filter(s=>s.st==='paid').length} · Pendentes: ${sales.filter(s=>s.st==='pending').length}</div>
+          </div>
+          <div style="padding:.8rem;border:1px solid var(--brd);border-radius:var(--r)">
+            <div class="sl">Receita Total</div><div class="sv cok">${UI.f(totR)}</div>
+            <div class="ss">Comissões: ${UI.f(totC)}</div>
+          </div>
+          <div style="padding:.8rem;border:1px solid var(--brd);border-radius:var(--r)">
+            <div class="sl">Receita Líquida</div><div class="sv" style="color:var(--ac)">${UI.f(totR-totC)}</div>
+            <div class="ss">Margem: ${totR>0?((totR-totC)/totR*100).toFixed(1):0}%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `);
+}},
+
+// ── USERS ──────────────────────────────────────────────
+users:{render(){
+  if(!Auth.can('users')){UI.html('<div class="empty"><div class="ei">🔒</div><h3>Sem permissão</h3></div>');return;}
+  UI.title('Usuários',`<button class="btn btn-p" onclick="Pages.users._modal()">+ Novo Usuário</button>`);
+  const users=DB.users();
+  UI.html(`<div class="card"><div class="tw"><table>
+    <thead><tr><th>Foto</th><th>Nome</th><th>E-mail</th><th>Papel</th><th>Cargo/Comissão</th><th>Status</th><th>Permissões</th><th>Ações</th></tr></thead>
+    <tbody>${users.map(u=>`<tr>
+      <td>${UI.ava(u,36)}</td>
+      <td class="fw7">${u.name}</td>
+      <td class="cmut">${u.email}</td>
+      <td><span class="badge ${u.role==='admin'?'berr':u.role==='manager'?'binfo':'bok'}">${u.roleLabel}</span></td>
+      <td>${u.commRole?`<span class="badge bpurp">${DB.cfg().commRoles[u.commRole]?.label||u.commRole}</span>`:'<span class="cmut">—</span>'}</td>
+      <td><label class="tog"><input type="checkbox" ${u.active?'checked':''} onchange="Pages.users._toggle(${u.id},this.checked)"><span class="ts"></span></label></td>
+      <td><button class="btn btn-xs btn-o" onclick="Pages.users._perms(${u.id})">🔑 Permissões</button></td>
+      <td><div class="flex g8">
+        <button class="btn btn-sm btn-o" onclick="Pages.users._modal(${u.id})">✏️</button>
+        ${u.id!==Auth.cur.id?`<button class="btn btn-sm btn-d" onclick="Pages.users._del(${u.id})">🗑</button>`:''}
+      </div></td>
+    </tr>`).join('')}</tbody>
+  </table></div></div>`);
+},
+_modal(id){
+  const u=id?DB.users().find(x=>x.id===id):null;
+  const cfg=DB.cfg();
+  const rOpts=['admin','manager','seller'].map(r=>`<option value="${r}"${u?.role===r?' selected':''}>${{admin:'Administrador',manager:'Gestor',seller:'Vendedor'}[r]}</option>`).join('');
+  const cOpts=`<option value="">— Nenhum —</option>`+Object.entries(cfg.commRoles).map(([k,r])=>`<option value="${k}"${u?.commRole===k?' selected':''}>${r.label}</option>`).join('');
+  UI.modal(`
+    <div class="mh">${u?'✏️ Editar':'+ Novo'} Usuário<button class="bx" onclick="UI.cm()">×</button></div>
+    <div class="mb">
+      <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem">
+        <div class="pu" id="pu-wrap" onclick="document.getElementById('pu-inp').click()" title="Clique para foto">
+          ${u?.photo?`<img src="${u.photo}" id="pu-img">`:'<div style="text-align:center;pointer-events:none;font-size:11px;color:var(--mut)">📷<br>Foto</div>'}
+        </div>
+        <input type="file" id="pu-inp" accept="image/*" style="display:none" onchange="Pages.users._photo(this)">
+        <div style="flex:1"><p style="font-size:12px;color:var(--mut)">Clique na imagem para alterar a foto de perfil. Aparecerá no ranking e na sidebar.</p></div>
+      </div>
+      <div class="fr"><div class="fg"><label class="fl">Nome *</label><input type="text" class="fc" id="un" value="${u?.name||''}"></div>
+        <div class="fg"><label class="fl">E-mail *</label><input type="email" class="fc" id="ue" value="${u?.email||''}"></div></div>
+      <div class="fr"><div class="fg"><label class="fl">Senha${id?'(deixe em branco para manter)':' *'}</label><input type="password" class="fc" id="up" placeholder="••••••••"></div>
+        <div class="fg"><label class="fl">Título/Cargo</label><input type="text" class="fc" id="url" value="${u?.roleLabel||''}" placeholder="Ex: BDR, SDR, Closer…"></div></div>
+      <div class="fr"><div class="fg"><label class="fl">Nível de Acesso</label><select class="fc" id="ur">${rOpts}</select></div>
+        <div class="fg"><label class="fl">Papel de Comissão</label><select class="fc" id="uc">${cOpts}</select></div></div>
+    </div>
+    <div class="mf"><button class="btn btn-o" onclick="UI.cm()">Cancelar</button><button class="btn btn-p" onclick="Pages.users._save(${id||'null'})">💾 Salvar</button></div>
+  `);
+  this._tmpPhoto=u?.photo||null;
+},
+_tmpPhoto:null,
+_photo(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();r.onload=e=>{
+    this._tmpPhoto=e.target.result;
+    const w=document.getElementById('pu-wrap');
+    w.innerHTML=`<img src="${e.target.result}" id="pu-img">`;
+  };r.readAsDataURL(f);
+},
+_save(id){
+  const name=document.getElementById('un').value.trim();
+  const email=document.getElementById('ue').value.trim();
+  const pw=document.getElementById('up').value;
+  const roleLabel=document.getElementById('url').value.trim();
+  const role=document.getElementById('ur').value;
+  const commRole=document.getElementById('uc').value||null;
+  if(!name||!email){UI.toast('Preencha nome e e-mail.','err');return;}
+  const users=DB.users();
+  if(!id&&!pw){UI.toast('Informe a senha.','err');return;}
+  const defPerm={dashboard:true,sales:role!=='seller',clients:true,commissions:true,goals:true,dre:role==='admin'||role==='manager',reports:true,users:role==='admin',settings:role==='admin'};
+  if(id){
+    const i=users.findIndex(x=>x.id===id);if(i!==-1){
+      users[i]={...users[i],name,email,roleLabel:roleLabel||users[i].roleLabel,role,commRole,photo:this._tmpPhoto!==undefined?this._tmpPhoto:users[i].photo};
+      if(pw)users[i].password=pw;
+    }
+  }else users.push({id:DB.nid(users),name,email,password:pw,roleLabel:roleLabel||{admin:'Administrador',manager:'Gestor',seller:'Vendedor'}[role],role,commRole,active:true,photo:this._tmpPhoto||null,perm:defPerm});
+  DB.su(users);
+  if(id&&Auth.cur.id===id){Auth.cur=users.find(x=>x.id===id);sessionStorage.setItem('sys_sess',JSON.stringify(Auth.cur));UI.buildSB();}
+  UI.cm();UI.toast(id?'Usuário atualizado!':'Usuário criado!');this.render();
+},
+_toggle(id,v){const u=DB.users();const i=u.findIndex(x=>x.id===id);if(i!==-1)u[i].active=v;DB.su(u);UI.toast(v?'Usuário ativado!':'Usuário desativado!');},
+_del(id){if(!confirm('Excluir usuário?'))return;DB.su(DB.users().filter(u=>u.id!==id));UI.toast('Removido!');this.render();},
+_perms(id){
+  const u=DB.users().find(x=>x.id===id);
+  const all=[
+    {k:'dashboard',l:'Dashboard'},
+    {k:'sales',l:'Vendas'},
+    {k:'clients',l:'Clientes'},
+    {k:'commissions',l:'Comissões'},
+    {k:'goals',l:'Metas & Ranking'},
+    {k:'dre',l:'DRE'},
+    {k:'reports',l:'Relatórios'},
+    {k:'users',l:'Usuários'},
+    {k:'settings',l:'Configurações'}
+  ];
+  UI.modal(`
+    <div class="mh">🔑 Permissões — ${u.name}<button class="bx" onclick="UI.cm()">×</button></div>
+    <div class="mb">
+      <div class="alert al-info">As permissões controlam quais telas o usuário pode acessar.</div>
+      ${all.map(p=>`<div class="flex aic jb" style="padding:10px 0;border-bottom:1px solid var(--brd)">
+        <span style="font-size:14px">${p.l}</span>
+        <label class="tog"><input type="checkbox" id="pm_${p.k}" ${u.perm?.[p.k]?'checked':''}><span class="ts"></span></label>
+      </div>`).join('')}
+    </div>
+    <div class="mf"><button class="btn btn-o" onclick="UI.cm()">Cancelar</button><button class="btn btn-p" onclick="Pages.users._savePerms(${id})">💾 Salvar</button></div>
+  `);
+},
+_savePerms(id){
+  const users=DB.users();const i=users.findIndex(x=>x.id===id);if(i===-1)return;
+  ['dashboard','sales','clients','commissions','goals','dre','reports','users','settings'].forEach(k=>{
+    const el=document.getElementById(`pm_${k}`);if(el)users[i].perm[k]=el.checked;
+  });
+  DB.su(users);
+  if(Auth.cur.id===id){Auth.cur=users[i];sessionStorage.setItem('sys_sess',JSON.stringify(Auth.cur));UI.buildSB();}
+  UI.cm();UI.toast('Permissões salvas!');this.render();
+}},
+
+// ── SETTINGS ───────────────────────────────────────────
+settings:{render(){
+  if(!Auth.can('settings')){UI.html('<div class="empty"><div class="ei">🔒</div><h3>Sem permissão</h3></div>');return;}
+  UI.title('Configurações');
+  const cfg=DB.cfg();
+  UI.html(`
+    <div class="g2 mb2">
+      <div class="card">
+        <div class="ch">🏢 Empresa</div>
+        <div class="cb">
+          <div class="fg"><label class="fl">Nome da Empresa</label><input type="text" class="fc" id="cfgco" value="${cfg.companyName||''}"></div>
+          <button class="btn btn-p" onclick="Pages.settings._saveCo()">💾 Salvar</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch">💸 Roles de Comissão</div>
+        <div class="cb">
+          ${Object.entries(cfg.commRoles).map(([k,r])=>`<div style="display:grid;grid-template-columns:1fr 80px;gap:8px;margin-bottom:8px;align-items:end">
+            <div><label class="fl" style="font-size:11px">Label — ${k}</label><input type="text" class="fc" id="rl_${k}" value="${r.label}"></div>
+            <div><label class="fl" style="font-size:11px">% Padrão</label><input type="number" class="fc" id="rp_${k}" value="${r.pct}" min="0" max="100" step="0.1"></div>
+          </div>`).join('')}
+          <button class="btn btn-p mt2" onclick="Pages.settings._saveRoles()">💾 Salvar Roles</button>
+        </div>
+      </div>
+    </div>
+    <div class="card mb2">
+      <div class="ch">🔗 Integração via API (Pagamentos)</div>
+      <div class="cb">
+        <div class="alert al-info">Configure sua API de pagamentos. As vendas recebidas via webhook serão lançadas automaticamente.</div>
+        <div class="fr">
+          <div class="fg"><label class="fl">URL da API</label><input type="text" class="fc" id="cfgurl" value="${cfg.apiUrl||''}" placeholder="https://api.pagamentos.com/webhook"></div>
+          <div class="fg"><label class="fl">Chave de API</label><input type="password" class="fc" id="cfgkey" value="${cfg.apiKey||''}" placeholder="sk_live_…"></div>
+        </div>
+        <div class="fg"><label class="fl">Webhook Secret</label><input type="text" class="fc" id="cfgsec" value="${cfg.webhookSecret||''}" placeholder="whsec_…"></div>
+        <div class="flex g8 mt2">
+          <button class="btn btn-p" onclick="Pages.settings._saveAPI()">💾 Salvar API</button>
+          <button class="btn btn-o" onclick="Pages.settings._testAPI()">🔄 Testar Conexão</button>
+        </div>
+        <hr class="sep">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">📋 Formato esperado do Webhook (POST):</div>
+        <div class="apico">{
+  "event": "payment.completed",
+  "amount": 3500.00,
+  "client_name": "João Ricardo",
+  "client_document": "123.456.789-00",
+  "client_email": "joao@email.com",
+  "payment_date": "2025-01-15",
+  "transaction_id": "txn_abc123"
+}</div>
+        <div class="mt2">
+          <button class="btn btn-s" onclick="Pages.settings._simAPI()">⚡ Simular Recebimento de Venda via API</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">🗑 Dados</div>
+      <div class="cb">
+        <div class="alert al-err">⚠️ Atenção: As ações abaixo são irreversíveis.</div>
+        <div class="flex g8">
+          <button class="btn btn-d" onclick="Pages.settings._clearSales()">🗑 Limpar Vendas</button>
+          <button class="btn btn-d" onclick="Pages.settings._clearAll()">💣 Resetar Tudo</button>
+        </div>
+      </div>
+    </div>
+  `);
+},
+_saveCo(){
+  const cfg=DB.cfg();cfg.companyName=document.getElementById('cfgco').value;DB.scfg(cfg);UI.toast('Empresa salva!');
+},
+_saveRoles(){
+  const cfg=DB.cfg();
+  Object.keys(cfg.commRoles).forEach(k=>{
+    const l=document.getElementById(`rl_${k}`)?.value;const p=parseFloat(document.getElementById(`rp_${k}`)?.value);
+    if(l)cfg.commRoles[k].label=l;if(!isNaN(p))cfg.commRoles[k].pct=p;
+  });
+  DB.scfg(cfg);UI.toast('Roles de comissão atualizados!');
+},
+_saveAPI(){
+  const cfg=DB.cfg();
+  cfg.apiUrl=document.getElementById('cfgurl').value;
+  cfg.apiKey=document.getElementById('cfgkey').value;
+  cfg.webhookSecret=document.getElementById('cfgsec').value;
+  DB.scfg(cfg);UI.toast('Configurações de API salvas!');
+},
+_testAPI(){
+  const cfg=DB.cfg();
+  if(!cfg.apiUrl){UI.toast('Informe a URL da API primeiro.','err');return;}
+  UI.toast('🔄 Tentando conexão…','info');
+  fetch(cfg.apiUrl,{method:'GET',headers:{'Authorization':`Bearer ${cfg.apiKey}`,'Content-Type':'application/json'}})
+    .then(r=>UI.toast(r.ok?'✅ Conexão bem-sucedida!':'⚠️ API respondeu com erro: '+r.status,r.ok?'ok':'err'))
+    .catch(()=>UI.toast('❌ Não foi possível conectar. Verifique a URL.','err'));
+},
+_simAPI(){
+  // Simulate API payment webhook
+  const cls=DB.clients();
+  if(cls.length===0){UI.toast('Cadastre clientes primeiro.','err');return;}
+  const c=cls[Math.floor(Math.random()*cls.length)];
+  const val=Math.floor(Math.random()*8000+2000);
+  const cfg=DB.cfg();const roles=cfg.commRoles;
+  const comms={};let totComm=0;
+  const users=DB.users().filter(u=>u.active&&u.commRole);
+  Object.keys(roles).forEach(k=>{
+    const u=users.find(x=>x.commRole===k);
+    const v=val*roles[k].pct/100;totComm+=v;
+    comms[k]={uid:u?.id||null,pct:roles[k].pct,v};
+  });
+  const s=DB.sales();
+  s.push({id:DB.nid(s),cid:c.id,date:new Date().toISOString().slice(0,10),val,st:'paid',method:'api',notes:'Recebido via API (simulação)',comms,totComm});
+  DB.ss(s);UI.toast(`💰 Venda de ${UI.f(val)} recebida via API para ${c.name}!`);
+},
+_clearSales(){if(!confirm('Limpar todas as vendas?'))return;DB.ss([]);UI.toast('Vendas removidas!');},
+_clearAll(){if(!confirm('RESETAR TODO O SISTEMA? Isso apagará todos os dados!'))return;localStorage.clear();sessionStorage.clear();location.reload();}
+}
+};
+
+// ── BRAND BOOT ──────────────────────────────────────────
+(function applyBrand(){
+  document.title = BRAND.pageTitle || 'Sistema';
+  const hex2rgba=(h,a=1)=>{const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;};
+  const root=document.documentElement;
+  if(BRAND.colorPrimary){root.style.setProperty('--ac',BRAND.colorPrimary);root.style.setProperty('--acl',hex2rgba(BRAND.colorPrimary,0.12));}
+  if(BRAND.colorSidebar)    root.style.setProperty('--sb',BRAND.colorSidebar);
+  if(BRAND.colorSidebarHover) root.style.setProperty('--sb2',BRAND.colorSidebarHover);
+  const ls=document.getElementById('ls');
+  if(ls&&BRAND.loginBg) ls.style.background=BRAND.loginBg;
+  const name=BRAND.appName||'Sistema';
+  const words=name.split(' ');
+  const first=words.slice(0,words.length>1?-1:1).join(' ');
+  const last=words.length>1?words[words.length-1]:'';
+  const html=last?`${first}<em>${last}</em>`:first;
+  const el1=document.getElementById('brand-logo');
+  const el2=document.getElementById('brand-sb-logo');
+  const el3=document.getElementById('brand-subtitle');
+  if(el1)el1.innerHTML=html;
+  if(el2)el2.innerHTML=html;
+  if(el3)el3.textContent=BRAND.loginSubtitle||'Gestão Comercial';
+})();
+
+// ── BOOT ────────────────────────────────────────────────
+// Pré-carrega todos os dados do servidor antes de iniciar
+async function preloadAndBoot(){
+  const keys=['users','clients','sales','goals','cfg','seeded'];
+  await Promise.all(keys.map(k=>DB._get('sys_'+k)));
+  Auth.check();
+  document.getElementById('l-pw').addEventListener('keydown',e=>{if(e.key==='Enter')Auth.login();});
+  // Atualização automática a cada 30 segundos
+  setInterval(async()=>{
+    if(Auth.cur&&Router.cur){
+      const keys=['sales','goals','clients'];
+      await Promise.all(keys.map(k=>DB._get('sys_'+k).then(v=>{if(v!==null)_cache['sys_'+k]=v;})));
+      // Só re-renderiza dashboard e ranking (dados em tempo real)
+      if(Router.cur==='dashboard'||Router.cur==='goals') Pages[Router.cur]?.render();
+    }
+  },30000);
+}
+preloadAndBoot();
+</script>
+</body>
+</html>
